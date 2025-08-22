@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Submit URL · URL Scraper Dashboard{% endblock %}
+
+{% block content %}
+  <div class="row">
+    <div class="card">
+      <h1 class="title">Add a Product URL</h1>
+      <p class="subtitle">We will scrape basic details and save it to the database.</p>
+      <form method="post" action="{{ url_for('main.scrape_submit') }}">
+        <div style="display:flex; gap: 10px;">
+          <input type="url" name="url" placeholder="https://example.com/product/123" required />
+          <button type="submit">Scrape</button>
+        </div>
+      </form>
+      <p class="subtitle" style="margin-top:12px;">By continuing, you confirm you have the right to scrape this URL.</p>
+    </div>
+
+    <div class="card">
+      <h2 class="title" style="font-size:20px;">Recent Products</h2>
+      {% if recent %}
+        <ul class="list">
+          {% for p in recent %}
+            <li>
+              <div><a href="{{ url_for('main.dashboard', pid=p.id) }}">{{ p.title or p.url }}</a></div>
+              <div class="subtitle">
+                {{ p.domain }}
+                {% if p.price_current %} · <span class="pill">{{ p.currency or '' }} {{ '%.2f'|format(p.price_current) }}</span>{% endif %}
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="subtitle">No products yet. Try adding one.</p>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

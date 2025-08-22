@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · {{ (product.title or product.url)[:60] }}{% endblock %}
+
+{% block head %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block content %}
+  <div class="card" style="margin-bottom:16px;">
+    <div class="title">{{ product.title or 'Untitled Product' }}</div>
+    <div class="subtitle">{{ product.domain }} · <a href="{{ product.url }}" target="_blank" rel="noopener">Open Source</a></div>
+    <div class="kv"><div>Price</div><div>
+      {% if product.price_current %}{{ product.currency or '' }} {{ '%.2f'|format(product.price_current) }}{% else %}-{% endif %}
+    </div></div>
+    <div class="kv"><div>Rating</div><div>{% if product.rating %}{{ '%.1f'|format(product.rating) }}{% else %}-{% endif %}</div></div>
+    <div class="kv"><div>Reviews</div><div>{{ product.reviews_count or '-' }}</div></div>
+    <div class="kv"><div>Availability</div><div>{{ product.availability or '-' }}</div></div>
+    <div class="kv"><div>Seller</div><div>{{ product.seller or '-' }}</div></div>
+    <div class="kv"><div>Last Scraped</div><div>{{ product.last_scraped_at or '-' }}</div></div>
+  </div>
+
+  <div class="card">
+    <h2 class="title" style="font-size:20px;">Price History</h2>
+    <canvas id="priceChart" height="120"></canvas>
+    <p class="subtitle" id="emptyState" style="display:none;">No price history yet. Scrape this product again later.</p>
+  </div>
+
+  <script>
+    async function loadHistory() {
+      const res = await fetch(`/api/products/{{ product.id }}/history`);
+      const items = await res.json();
+
+      if (!items.length) {
+        document.getElementById('emptyState').style.display = 'block';
+        return;
+      }
+
+      const labels = items.map(i => new Date(i.t));
+      const data = items.map(i => i.price);
+
+      const ctx = document.getElementById('priceChart').getContext('2d');
+      new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Price',
+            data,
+            tension: 0.3
+          }]
+        },
+        options: {
+          responsive: true,
+          scales: {
+            x: {
+              type: 'time',
+              time: {
+                unit: 'day'
+              }
+            }
+          }
+        }
+      });
+    }
+    // Chart.js time scale requires an adapter in v4+; to keep it simple,
+    // we use default labels rendering without time adapter:
+    // Convert labels to pretty strings:
+    (function patchLabels(){
+      Date.prototype.toShort = function(){
+        return this.getFullYear() + '-' + String(this.getMonth()+1).padStart(2,'0') + '-' + String(this.getDate()).padStart(2,'0') + ' ' + String(this.getHours()).padStart(2,'0') + ':' + String(this.getMinutes()).padStart(2,'0');
+      };
+    })();
+
+    async function loadHistorySimple() {
+      const res = await fetch(`/api/products/{{ product.id }}/history`);
+      const items = await res.json();
+
+      if (!items.length) {
+        document.getElementById('emptyState').style.display = 'block';
+        return;
+      }
+
+      const labels = items.map(i => (new Date(i.t)).toShort());
+      const data = items.map(i => i.price);
+
+      const ctx = document.getElementById('priceChart').getContext('2d');
+      new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{ label: 'Price', data, tension: 0.3 }]
+        },
+        options: { responsive: true }
+      });
+    }
+
+    loadHistorySimple();
+  </script>
+{% endblock %}
